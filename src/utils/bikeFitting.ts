@@ -8,6 +8,7 @@ import {
   AngleStatus,
   FitChecklistItem,
   Side,
+  CrankPosition,
   CalibrationScale
 } from '../types/bikeFitting';
 import { calculateAngle, calculateAngleToHorizontal, pixelsToMm } from './geometry';
@@ -431,7 +432,8 @@ export function calculateBikeFit(
   landmarks: LandmarkPoints,
   discipline: DisciplineType = 'road_endurance',
   side: Side = 'left',
-  scale?: CalibrationScale
+  scale?: CalibrationScale,
+  crankPosition: CrankPosition = '6_oclock'
 ): BikeFitResults {
   const config = DISCIPLINE_CONFIGS[discipline];
 
@@ -469,6 +471,7 @@ export function calculateBikeFit(
 
   return {
     side,
+    crankPosition,
     kneeAngle: evaluateAngle(kneeDeg, config.kneeAngle, 'knee', scale),
     hipAngle: evaluateAngle(hipDeg, config.hipAngle, 'hip', scale),
     backAngle: evaluateAngle(backDeg, config.backAngle, 'back', scale),
@@ -486,15 +489,20 @@ export function generateFitChecklist(results: BikeFitResults, scale?: Calibratio
   const items: FitChecklistItem[] = [];
 
   // 1. Saddle Height
+  const isBdc = results.crankPosition === '6_oclock';
   const kneeStatus = results.kneeAngle.status;
   items.push({
     id: 'saddle_height',
     titleTh: 'Saddle Height (ความสูงเบาะ)',
     titleEn: 'Saddle Height',
     category: 'saddle',
-    status: kneeStatus === 'optimal' ? 'good' : 'adjust',
-    recommendationTh: results.kneeAngle.adviceTh[0] || 'มุมข้อเข่าเหมาะสมดีเยี่ยม',
-    recommendationEn: results.kneeAngle.adviceEn[0] || 'Knee angle is in optimal range'
+    status: !isBdc ? 'check' : (kneeStatus === 'optimal' ? 'good' : 'adjust'),
+    recommendationTh: !isBdc
+      ? 'โหมดขาจาน 3/12 นาฬิกา: การวัดความสูงเบาะต้องใช้ภาพที่ขาจาน 6 นาฬิกา (BDC)'
+      : (results.kneeAngle.adviceTh[0] || 'มุมข้อเข่าเหมาะสมดีเยี่ยม'),
+    recommendationEn: !isBdc
+      ? '3/12 o\'clock mode: Saddle height requires a 6 o\'clock (BDC) crank photo.'
+      : (results.kneeAngle.adviceEn[0] || 'Knee angle is in optimal range')
   });
 
   // 2. Saddle Set Back and Tilt (KOPS in mm if calibrated!)
@@ -535,17 +543,19 @@ export function generateFitChecklist(results: BikeFitResults, scale?: Calibratio
   });
 
   // 4. Crank lengths
+  const isTdc = results.crankPosition === '12_oclock';
+  const hipTight = isTdc ? results.hipAngle.angle < 48 : results.hipAngle.angle < 60;
   items.push({
     id: 'crank_length',
     titleTh: 'Crank lengths (ความยาวขาจาน)',
     titleEn: 'Crank lengths',
     category: 'crank_cleat',
-    status: results.hipAngle.angle < 60 ? 'adjust' : 'good',
-    recommendationTh: results.hipAngle.angle < 60 
-      ? 'หากสะโพกพับแน่นที่รอบขาสูงสุด แนะนำพิจารณาขาจาน 165 มม. หรือ 167.5 มม.' 
+    status: hipTight ? 'adjust' : 'good',
+    recommendationTh: hipTight
+      ? 'สะโพกพับแน่นที่จุดสูงสุด: แนะนำพิจารณาขาจานสั้นลง (เช่น 165 มม. หรือ 167.5 มม.)'
       : 'ความยาวขาจานปัจจุบันสัมพันธ์กับสรีระและการควงขา',
-    recommendationEn: results.hipAngle.angle < 60 
-      ? 'Consider shorter crank (165mm) to open up hip clearance' 
+    recommendationEn: hipTight
+      ? 'Tight hip clearance: Consider shorter crank (165mm or 167.5mm)'
       : 'Crank length suitable for current hip range'
   });
 

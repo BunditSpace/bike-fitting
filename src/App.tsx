@@ -4,6 +4,7 @@ import {
   DisciplineType,
   LandmarkPoints,
   Side,
+  CrankPosition,
   BikeFitResults,
   CalibrationScale
 } from './types/bikeFitting';
@@ -32,6 +33,7 @@ export const App: React.FC = () => {
   const isThai = i18n.language.startsWith('th');
   const [discipline, setDiscipline] = useState<DisciplineType>('road_endurance');
   const [side, setSide] = useState<Side>('left');
+  const [crankPosition, setCrankPosition] = useState<CrankPosition>('6_oclock');
 
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [landmarks, setLandmarks] = useState<LandmarkPoints>(() =>
@@ -177,8 +179,8 @@ export const App: React.FC = () => {
 
   // Compute live bike fit results
   const fitResults: BikeFitResults = useMemo(() => {
-    return calculateBikeFit(landmarks, discipline, side, scale);
-  }, [landmarks, discipline, side, scale]);
+    return calculateBikeFit(landmarks, discipline, side, scale, crankPosition);
+  }, [landmarks, discipline, side, scale, crankPosition]);
 
   // Generate live checklist
   const checklistItems = useMemo(() => {
@@ -257,6 +259,8 @@ export const App: React.FC = () => {
                 setLandmarks(updated);
               }}
               onSideChange={setSide}
+              crankPosition={crankPosition}
+              onCrankPositionChange={setCrankPosition}
               onScaleChange={setScale}
               onOpenCalibrationModal={() => setIsCalibrationOpen(true)}
               onExportData={imageDataUrl => {

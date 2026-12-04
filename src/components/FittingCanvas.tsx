@@ -6,6 +6,7 @@ import {
   JointName,
   BikeFitResults,
   Side,
+  CrankPosition,
   CalibrationScale,
   DisciplineType
 } from '../types/bikeFitting';
@@ -35,10 +36,12 @@ interface FittingCanvasProps {
   landmarks: LandmarkPoints;
   results: BikeFitResults;
   side: Side;
+  crankPosition: CrankPosition;
   discipline: DisciplineType;
   scale: CalibrationScale;
   onLandmarksChange: (updated: LandmarkPoints) => void;
   onSideChange: (side: Side) => void;
+  onCrankPositionChange: (pos: CrankPosition) => void;
   onScaleChange: (scale: CalibrationScale) => void;
   onOpenCalibrationModal: () => void;
   onExportData?: (imageDataUrl: string) => void;
@@ -61,10 +64,12 @@ export const FittingCanvas: React.FC<FittingCanvasProps> = ({
   landmarks,
   results,
   side,
+  crankPosition,
   discipline,
   scale,
   onLandmarksChange,
   onSideChange,
+  onCrankPositionChange,
   onScaleChange,
   onOpenCalibrationModal,
   onExportData
@@ -1264,6 +1269,33 @@ export const FittingCanvas: React.FC<FittingCanvasProps> = ({
           >
             <span className="hidden sm:inline">ด้าน</span>ขวา
           </button>
+        </div>
+
+        {/* Crank Position Selector (6 / 3 / 12 o'clock) */}
+        <div className="flex items-center gap-0.5 border-r border-slate-700/80 pr-1.5 sm:pr-2 flex-shrink-0">
+          <span className="text-slate-400 hidden lg:inline text-[11px] mr-0.5">
+            {isThai ? 'ขาจาน:' : 'Crank:'}
+          </span>
+          {(
+            [
+              { id: '6_oclock', labelTh: '6 น.', labelEn: '6h', titleTh: '6 นาฬิกา (BDC: วัดความสูงเบาะ)', titleEn: '6 o\'clock (BDC: Saddle Height)' },
+              { id: '3_oclock', labelTh: '3 น.', labelEn: '3h', titleTh: '3 นาฬิกา (วัด KOPS เลื่อนเบาะ)', titleEn: '3 o\'clock (KOPS Fore/Aft)' },
+              { id: '12_oclock', labelTh: '12 น.', labelEn: '12h', titleTh: '12 นาฬิกา (TDC: เช็กมุมพับสะโพก)', titleEn: '12 o\'clock (TDC: Hip Clearance)' }
+            ] as const
+          ).map(opt => (
+            <button
+              key={opt.id}
+              onClick={() => onCrankPositionChange(opt.id)}
+              title={isThai ? opt.titleTh : opt.titleEn}
+              className={`px-1.5 py-0.5 rounded-md font-medium transition text-[11px] whitespace-nowrap flex-shrink-0 ${
+                crankPosition === opt.id
+                  ? 'bg-emerald-600 text-white shadow'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+              }`}
+            >
+              {isThai ? opt.labelTh : opt.labelEn}
+            </button>
+          ))}
         </div>
 
         {/* Target Guideline Quick Toggle Button */}

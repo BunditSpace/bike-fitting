@@ -28,6 +28,8 @@ export interface LandmarkPoints {
 
 export type Side = 'left' | 'right';
 
+export type CrankPosition = '6_oclock' | '3_oclock' | '12_oclock';
+
 export type DisciplineType = 'road_endurance' | 'road_race' | 'triathlon_tt' | 'gravel_commute';
 
 export interface AngleTargetRange {
@@ -70,6 +72,7 @@ export interface AngleCalculationResult {
 
 export interface BikeFitResults {
   side: Side;
+  crankPosition: CrankPosition;
   kneeAngle: AngleCalculationResult;       // Hip -> Knee -> Ankle
   hipAngle: AngleCalculationResult;        // Shoulder -> Hip -> Knee
   backAngle: AngleCalculationResult;       // Hip -> Shoulder relative to horizontal

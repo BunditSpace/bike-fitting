@@ -41,6 +41,14 @@ export const FittingAnalysis: React.FC<FittingAnalysisProps> = ({
     setExpandedCards(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const crankPos = results.crankPosition;
+
+  const isAngleSkipped = (key: string): boolean => {
+    if (crankPos === '3_oclock') return key === 'knee' || key === 'hip';
+    if (crankPos === '12_oclock') return key === 'knee';
+    return false;
+  };
+
   const renderAngleCard = (
     key: string,
     result: AngleCalculationResult,
@@ -48,10 +56,24 @@ export const FittingAnalysis: React.FC<FittingAnalysisProps> = ({
   ) => {
     const { angle, targetRange, status, adviceTh, adviceEn, symptomTh, symptomEn } = result;
     const isExpanded = !!expandedCards[key];
+    const skipped = isAngleSkipped(key);
     const adviceList = isThai ? adviceTh : adviceEn;
     const symptomList = isThai ? symptomTh : symptomEn;
 
     const statusBadge = () => {
+      if (skipped) {
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700 whitespace-nowrap flex-shrink-0">
+            {isThai
+              ? crankPos === '3_oclock'
+                ? 'ข้าม (โหมด 3 น.)'
+                : 'ข้าม (โหมด 12 น.)'
+              : crankPos === '3_oclock'
+              ? 'N/A (3h)'
+              : 'N/A (12h)'}
+          </span>
+        );
+      }
       if (status === 'optimal') {
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 whitespace-nowrap flex-shrink-0">
@@ -89,7 +111,9 @@ export const FittingAnalysis: React.FC<FittingAnalysisProps> = ({
     return (
       <div
         key={key}
-        className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 transition-all hover:border-slate-700 shadow-md flex flex-col justify-between"
+        className={`bg-slate-900/90 border border-slate-800 rounded-xl p-3 transition-all hover:border-slate-700 shadow-md flex flex-col justify-between ${
+          skipped ? 'opacity-65' : ''
+        }`}
       >
         <div>
           {/* Compact Header */}
@@ -181,16 +205,17 @@ export const FittingAnalysis: React.FC<FittingAnalysisProps> = ({
     );
   };
 
-  // Overall Score Calculation
-  const totalAngles = 6;
-  const optimalCount = [
-    results.kneeAngle.status,
-    results.hipAngle.status,
+  // Overall Score Calculation (only evaluate angles relevant to current crank position)
+  const activeStatuses = [
+    ...(!isAngleSkipped('knee') ? [results.kneeAngle.status] : []),
+    ...(!isAngleSkipped('hip') ? [results.hipAngle.status] : []),
     results.backAngle.status,
     results.elbowAngle.status,
     results.shoulderAngle.status,
     results.ankleAngle.status
-  ].filter(s => s === 'optimal').length;
+  ];
+  const totalAngles = activeStatuses.length;
+  const optimalCount = activeStatuses.filter(s => s === 'optimal').length;
 
   const fitScore = Math.round((optimalCount / totalAngles) * 100);
 
@@ -224,6 +249,31 @@ export const FittingAnalysis: React.FC<FittingAnalysisProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Crank Position Context Banner */}
+      {crankPos !== '6_oclock' && (
+        <div className="bg-sky-500/10 border border-sky-500/30 rounded-xl px-3.5 py-2.5 text-xs text-sky-200 leading-relaxed">
+          {crankPos === '3_oclock' ? (
+            isThai ? (
+              <span>
+                <strong>โหมดขาจาน 3 นาฬิกา:</strong> เน้นวัดระยะเดินหน้า–ถอยหลังเบาะ (KOPS) และช่วงบน (ไม่นำมุมเข่า/สะโพกมาหักคะแนน)
+              </span>
+            ) : (
+              <span>
+                <strong>3 o&apos;clock Crank Mode:</strong> Focuses on KOPS fore/aft &amp; upper-body angles (knee/hip excluded from score).
+              </span>
+            )
+          ) : isThai ? (
+            <span>
+              <strong>โหมดขาจาน 12 นาฬิกา (TDC):</strong> เน้นเช็กมุมพับสะโพกสูงสุดและช่วงบน (ไม่นำมุมเข่ามาหักคะแนน)
+            </span>
+          ) : (
+            <span>
+              <strong>12 o&apos;clock Crank Mode (TDC):</strong> Focuses on peak hip flexion &amp; upper-body angles (knee excluded from score).
+            </span>
+          )}
+        </div>
+      )}
 
       {/* NEW: Interactive Visual Saddle & Cockpit Adjustment Blueprint */}
       <SaddleAdjustmentVisualizer
