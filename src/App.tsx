@@ -14,6 +14,7 @@ import {
   DISCIPLINE_CONFIGS
 } from './utils/bikeFitting';
 import { detectPose, getDefaultLandmarks } from './utils/poseDetector';
+import { exportFullReportImage } from './utils/exportReport';
 import { Navbar } from './components/Navbar';
 import { FittingCanvas } from './components/FittingCanvas';
 import { FittingAnalysis } from './components/FittingAnalysis';
@@ -258,6 +259,16 @@ export const App: React.FC = () => {
               onSideChange={setSide}
               onScaleChange={setScale}
               onOpenCalibrationModal={() => setIsCalibrationOpen(true)}
+              onExportData={imageDataUrl => {
+                void exportFullReportImage({
+                  imageDataUrl,
+                  results: fitResults,
+                  config: currentDisciplineConfig,
+                  checklist: checklistItems,
+                  side,
+                  isThai
+                });
+              }}
             />
           </div>
 
@@ -267,11 +278,10 @@ export const App: React.FC = () => {
             <div className="flex items-center gap-1 bg-slate-950 p-1.5 rounded-2xl border border-slate-800 mb-4 overflow-x-auto no-scrollbar">
               <button
                 onClick={() => setActiveTab('analysis')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold transition whitespace-nowrap ${
-                  activeTab === 'analysis'
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold transition whitespace-nowrap ${activeTab === 'analysis'
                     ? 'bg-slate-800 text-emerald-400 shadow'
                     : 'text-slate-400 hover:text-slate-200'
-                }`}
+                  }`}
               >
                 <Activity className="w-3.5 h-3.5 flex-shrink-0" />
                 <span>{isThai ? 'วิเคราะห์องศา & แนวทางปรับ' : 'Angles & Visual Guide'}</span>
@@ -279,11 +289,10 @@ export const App: React.FC = () => {
 
               <button
                 onClick={() => setActiveTab('checklist')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold transition whitespace-nowrap ${
-                  activeTab === 'checklist'
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold transition whitespace-nowrap ${activeTab === 'checklist'
                     ? 'bg-slate-800 text-emerald-400 shadow'
                     : 'text-slate-400 hover:text-slate-200'
-                }`}
+                  }`}
               >
                 <Sliders className="w-3.5 h-3.5 flex-shrink-0" />
                 <span>{isThai ? 'เช็คลิสต์ปรับรถ' : 'Fit Checklist'}</span>
@@ -291,11 +300,10 @@ export const App: React.FC = () => {
 
               <button
                 onClick={() => setActiveTab('guide')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold transition whitespace-nowrap ${
-                  activeTab === 'guide'
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold transition whitespace-nowrap ${activeTab === 'guide'
                     ? 'bg-slate-800 text-emerald-400 shadow'
                     : 'text-slate-400 hover:text-slate-200'
-                }`}
+                  }`}
               >
                 <BookOpen className="w-3.5 h-3.5 flex-shrink-0" />
                 <span>{isThai ? 'คู่มือ Fitting' : 'Fit Guide'}</span>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BikeFitResults,
@@ -10,7 +10,9 @@ import {
   CheckCircle2,
   AlertTriangle,
   XCircle,
-  Activity
+  Activity,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { SaddleAdjustmentVisualizer } from './SaddleAdjustmentVisualizer';
 
@@ -33,6 +35,11 @@ export const FittingAnalysis: React.FC<FittingAnalysisProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const isThai = i18n.language.startsWith('th');
+  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
+
+  const toggleCard = (key: string) => {
+    setExpandedCards(prev => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const renderAngleCard = (
     key: string,
@@ -40,27 +47,30 @@ export const FittingAnalysis: React.FC<FittingAnalysisProps> = ({
     targetUnit: string = '°'
   ) => {
     const { angle, targetRange, status, adviceTh, adviceEn, symptomTh, symptomEn } = result;
+    const isExpanded = !!expandedCards[key];
+    const adviceList = isThai ? adviceTh : adviceEn;
+    const symptomList = isThai ? symptomTh : symptomEn;
 
     const statusBadge = () => {
       if (status === 'optimal') {
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 whitespace-nowrap flex-shrink-0">
-            <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 whitespace-nowrap flex-shrink-0">
+            <CheckCircle2 className="w-3 h-3 flex-shrink-0" />
             <span>{t('common.optimal')}</span>
           </span>
         );
       }
       if (status === 'warning') {
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/30 whitespace-nowrap flex-shrink-0">
-            <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 whitespace-nowrap flex-shrink-0">
+            <AlertTriangle className="w-3 h-3 flex-shrink-0" />
             <span>{t('common.adjust')}</span>
           </span>
         );
       }
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/30 whitespace-nowrap flex-shrink-0">
-          <XCircle className="w-3.5 h-3.5 flex-shrink-0" />
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-500/15 text-red-400 border border-red-500/30 whitespace-nowrap flex-shrink-0">
+          <XCircle className="w-3 h-3 flex-shrink-0" />
           <span>{t('common.attention')}</span>
         </span>
       );
@@ -69,84 +79,103 @@ export const FittingAnalysis: React.FC<FittingAnalysisProps> = ({
     // Calculate position percent on bar (clamped 0 - 100%)
     const span = targetRange.max - targetRange.min;
     const progressPercent = Math.max(0, Math.min(100, ((angle - targetRange.min) / span) * 100));
-    const optStart = ((targetRange.optimalMin - targetRange.min) / span) * 100;
-    const optEnd = ((targetRange.optimalMax - targetRange.min) / span) * 100;
+    const optStart = Math.max(0, Math.min(100, ((targetRange.optimalMin - targetRange.min) / span) * 100));
+    const optEnd = Math.max(0, Math.min(100, ((targetRange.optimalMax - targetRange.min) / span) * 100));
+    const warnLeft = Math.max(0, optStart - 12);
+    const warnRight = Math.min(100, optEnd + 12);
+
+    const gaugeGradient = `linear-gradient(to right, #ef4444 0%, #eab308 ${warnLeft}%, #10b981 ${optStart}%, #10b981 ${optEnd}%, #eab308 ${warnRight}%, #ef4444 100%)`;
 
     return (
-      <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 transition-all hover:border-slate-700 shadow-md">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-2 mb-2">
-          <div className="min-w-0">
-            <h4 className="text-sm font-semibold text-slate-100 leading-snug">
+      <div
+        key={key}
+        className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 transition-all hover:border-slate-700 shadow-md flex flex-col justify-between"
+      >
+        <div>
+          {/* Compact Header */}
+          <div className="flex items-start justify-between gap-2 mb-1.5">
+            <h4 className="text-xs font-semibold text-slate-100 leading-snug">
               {isThai ? targetRange.nameTh : targetRange.nameEn}
             </h4>
-            <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">
-              {isThai ? targetRange.descriptionTh : targetRange.descriptionEn}
-            </p>
+            {statusBadge()}
           </div>
-          {statusBadge()}
+
+          {/* Degree & Target */}
+          <div className="flex items-baseline justify-between gap-2 my-1">
+            <div className="text-2xl font-extrabold font-mono text-white tracking-tight">
+              {angle.toFixed(1)}
+              <span className="text-sm text-emerald-400 ml-0.5">{targetUnit}</span>
+            </div>
+            <div className="text-[11px] text-slate-400 font-mono whitespace-nowrap">
+              🎯 {targetRange.optimalMin}°-{targetRange.optimalMax}°
+            </div>
+          </div>
+
+          {/* Red-Yellow-Green-Yellow-Red Gauge with Triangle Pointer */}
+          <div className="relative pt-3 pb-1">
+            {/* Pointer Triangle */}
+            <div
+              className="absolute top-0 -translate-x-1/2 transition-all duration-200 pointer-events-none"
+              style={{ left: `${progressPercent}%` }}
+            >
+              <div className="w-0 h-0 border-l-[5px] border-r-[5px] border-t-[6px] border-l-transparent border-r-transparent border-t-white drop-shadow" />
+            </div>
+
+            {/* Gradient Bar */}
+            <div
+              className="relative w-full h-2.5 rounded-full overflow-hidden border border-slate-700/70"
+              style={{ background: gaugeGradient }}
+              title={`Optimal: ${targetRange.optimalMin}° - ${targetRange.optimalMax}°`}
+            >
+              {/* Optimal Zone Markers */}
+              <div
+                className="absolute top-0 bottom-0 border-l border-white/60"
+                style={{ left: `${optStart}%` }}
+              />
+              <div
+                className="absolute top-0 bottom-0 border-l border-white/60"
+                style={{ left: `${optEnd}%` }}
+              />
+            </div>
+
+            <div className="flex justify-between text-[10px] text-slate-500 font-mono mt-1">
+              <span>{targetRange.min}°</span>
+              <span>{targetRange.max}°</span>
+            </div>
+          </div>
         </div>
 
-        {/* Big Degree Display */}
-        <div className="flex items-baseline justify-between gap-2 my-2.5">
-          <div className="text-3xl font-extrabold font-mono text-white tracking-tight">
-            {angle.toFixed(1)}
-            <span className="text-lg text-emerald-400 ml-0.5">{targetUnit}</span>
-          </div>
-
-          <div className="text-xs text-slate-400 text-right">
-            {t('analysis.optimalTarget')}{' '}
-            <span className="text-emerald-400 font-mono font-semibold whitespace-nowrap">
-              {targetRange.optimalMin}° - {targetRange.optimalMax}°
+        {/* Collapsible Advice Toggle */}
+        <div className="mt-1.5 pt-1.5 border-t border-slate-800/70">
+          <button
+            type="button"
+            onClick={() => toggleCard(key)}
+            className="w-full flex items-center justify-between text-[11px] font-medium text-slate-400 hover:text-slate-200 transition"
+          >
+            <span className={status !== 'optimal' ? 'text-amber-400/90' : ''}>
+              {isExpanded
+                ? (isThai ? 'ซ่อนคำแนะนำ' : 'Hide advice')
+                : (isThai ? 'ดูคำแนะนำ' : 'View advice')}
             </span>
-          </div>
-        </div>
+            {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
 
-        {/* Visual Target Range Bar */}
-        <div className="relative w-full h-3.5 bg-slate-800 rounded-full overflow-hidden my-3 border border-slate-700/60">
-          {/* Target zone highlighted in green */}
-          <div
-            className="absolute top-0 bottom-0 bg-emerald-500/35 border-x-2 border-emerald-400"
-            style={{ left: `${optStart}%`, width: `${optEnd - optStart}%` }}
-            title={`Optimal: ${targetRange.optimalMin}° - ${targetRange.optimalMax}°`}
-          />
-
-          {/* Current Needle Indicator */}
-          <div
-            className={`absolute top-0 bottom-0 w-2.5 -ml-1 rounded-full shadow-lg transition-all duration-200 ${
-              status === 'optimal'
-                ? 'bg-emerald-400 ring-2 ring-emerald-200'
-                : status === 'warning'
-                ? 'bg-amber-400 ring-2 ring-amber-200'
-                : 'bg-red-500 ring-2 ring-red-200'
-            }`}
-            style={{ left: `${progressPercent}%` }}
-          />
-        </div>
-
-        <div className="flex justify-between text-[11px] text-slate-400 font-mono mb-2">
-          <span>{targetRange.min}°</span>
-          <span className="text-emerald-400 font-semibold">🎯 {targetRange.optimalMin}° - {targetRange.optimalMax}°</span>
-          <span>{targetRange.max}°</span>
-        </div>
-
-        {/* Recommendations & Clinical Symptom Box */}
-        <div className="mt-3 pt-2.5 border-t border-slate-800/80 space-y-1.5 text-xs">
-          {/* Primary Action / Advice */}
-          {(isThai ? adviceTh : adviceEn).map((advice, i) => (
-            <div key={i} className="flex items-start gap-1.5 text-slate-200">
-              <span className="text-emerald-400 mt-0.5 font-bold">➔</span>
-              <span className="font-medium">{advice}</span>
+          {isExpanded && (
+            <div className="mt-2 space-y-1.5 text-[11px] leading-relaxed">
+              {adviceList.map((advice, i) => (
+                <div key={i} className="flex items-start gap-1.5 text-slate-200">
+                  <span className="text-emerald-400 font-bold">➔</span>
+                  <span>{advice}</span>
+                </div>
+              ))}
+              {status !== 'optimal' && symptomList.map((symptom, i) => (
+                <div key={i} className="flex items-start gap-1.5 text-amber-300/90 bg-amber-500/10 p-1.5 rounded-lg border border-amber-500/20">
+                  <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-amber-400" />
+                  <span>{symptom}</span>
+                </div>
+              ))}
             </div>
-          ))}
-
-          {/* Symptom / Biomechanics Warning if not optimal */}
-          {status !== 'optimal' && (isThai ? symptomTh : symptomEn).map((symptom, i) => (
-            <div key={i} className="flex items-start gap-1.5 text-amber-300/90 text-[11px] bg-amber-500/10 p-1.5 rounded-lg border border-amber-500/20">
-              <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-amber-400" />
-              <span>{symptom}</span>
-            </div>
-          ))}
+          )}
         </div>
       </div>
     );

@@ -26,7 +26,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Hand
+  Hand,
+  FileDown
 } from 'lucide-react';
 
 interface FittingCanvasProps {
@@ -40,6 +41,7 @@ interface FittingCanvasProps {
   onSideChange: (side: Side) => void;
   onScaleChange: (scale: CalibrationScale) => void;
   onOpenCalibrationModal: () => void;
+  onExportData?: (imageDataUrl: string) => void;
 }
 
 export interface CanvasLayerOptions {
@@ -51,6 +53,7 @@ export interface CanvasLayerOptions {
   showGuidelinesOverlay: boolean;
   showMagnifier: boolean;
   showRuler: boolean;
+  showHudOverlay: boolean;
 }
 
 export const FittingCanvas: React.FC<FittingCanvasProps> = ({
@@ -63,7 +66,8 @@ export const FittingCanvas: React.FC<FittingCanvasProps> = ({
   onLandmarksChange,
   onSideChange,
   onScaleChange,
-  onOpenCalibrationModal
+  onOpenCalibrationModal,
+  onExportData
 }) => {
   const { t, i18n } = useTranslation();
   const isThai = i18n.language.startsWith('th');
@@ -79,7 +83,8 @@ export const FittingCanvas: React.FC<FittingCanvasProps> = ({
     showPlumbLine: true,
     showGuidelinesOverlay: false,
     showMagnifier: true,
-    showRuler: true
+    showRuler: true,
+    showHudOverlay: false
   });
   const [showLayerMenu, setShowLayerMenu] = useState(false);
 
@@ -850,6 +855,87 @@ export const FittingCanvas: React.FC<FittingCanvasProps> = ({
 
     ctx.restore();
 
+    // 7.5 Draw HUD Overlay Cards (Compact Gauge Style)
+    if (layers.showHudOverlay) {
+      const cardW = Math.min(118, Math.max(88, canvas.width * 0.2));
+      const cardH = 56;
+      const gap = 8;
+      const margin = 12;
+
+      const hudItems = [
+        { label: isThai ? 'ก้มลำตัว' : 'Torso', res: results.backAngle, x: margin, y: margin },
+        { label: isThai ? 'หัวไหล่' : 'Shoulder', res: results.shoulderAngle, x: margin + cardW + gap, y: margin },
+        { label: isThai ? 'สะโพก' : 'Hip', res: results.hipAngle, x: margin, y: margin + cardH + gap },
+        { label: isThai ? 'ข้อเข่า' : 'Knee', res: results.kneeAngle, x: margin, y: margin + (cardH + gap) * 2 },
+        { label: isThai ? 'ข้อเท้า' : 'Ankle', res: results.ankleAngle, x: margin, y: margin + (cardH + gap) * 3 }
+      ];
+
+      ctx.save();
+      hudItems.forEach(({ label, res, x, y }) => {
+        if (y + cardH > canvas.height - 8) return;
+
+        // Card background
+        ctx.fillStyle = 'rgba(12, 108, 128, 0.80)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(x, y, cardW, cardH, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Label
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 10px "Prompt", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x + cardW / 2, y + 14);
+
+        // Angle value
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 16px "JetBrains Mono", monospace';
+        ctx.fillText(`${res.angle.toFixed(1)}°`, x + cardW / 2, y + 33);
+
+        // Red-Yellow-Green-Yellow-Red gauge bar
+        const barX = x + 8;
+        const barY = y + 43;
+        const barW = cardW - 16;
+        const barH = 6;
+
+        const span = res.targetRange.max - res.targetRange.min;
+        const pct = Math.max(0, Math.min(1, (res.angle - res.targetRange.min) / span));
+        const optStart = Math.max(0, Math.min(1, (res.targetRange.optimalMin - res.targetRange.min) / span));
+        const optEnd = Math.max(0, Math.min(1, (res.targetRange.optimalMax - res.targetRange.min) / span));
+        const warnL = Math.max(0, optStart - 0.12);
+        const warnR = Math.min(1, optEnd + 0.12);
+
+        const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+        grad.addColorStop(0, '#ef4444');
+        grad.addColorStop(warnL, '#eab308');
+        grad.addColorStop(optStart, '#10b981');
+        grad.addColorStop(optEnd, '#10b981');
+        grad.addColorStop(warnR, '#eab308');
+        grad.addColorStop(1, '#ef4444');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(barX, barY, barW, barH, 3);
+        ctx.fill();
+
+        // Pointer triangle above bar
+        const ptrX = barX + pct * barW;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(ptrX, barY + 1);
+        ctx.lineTo(ptrX - 4, barY - 5);
+        ctx.lineTo(ptrX + 4, barY - 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
     // 8. Draw Magnifying Loupe
     if (layers.showMagnifier && activeJoint && landmarks[activeJoint] && image) {
       const activePt = landmarks[activeJoint]!;
@@ -1144,6 +1230,12 @@ export const FittingCanvas: React.FC<FittingCanvasProps> = ({
     link.click();
   };
 
+  const handleExportData = () => {
+    const canvas = canvasRef.current;
+    if (!canvas || !onExportData) return;
+    onExportData(canvas.toDataURL('image/png', 1.0));
+  };
+
   const resetView = () => {
     setZoom(1);
     setPan({ x: 0, y: 0 });
@@ -1264,16 +1356,29 @@ export const FittingCanvas: React.FC<FittingCanvasProps> = ({
           </button>
         </div>
 
-        {/* Export Button */}
-        <button
-          onClick={handleExportImage}
-          className="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-2 sm:px-2.5 py-1 rounded-lg transition flex-shrink-0 whitespace-nowrap shadow ml-auto"
-          title={t('canvas.exportPng')}
-        >
-          <Download className="w-3.5 h-3.5 flex-shrink-0" />
-          <span className="hidden sm:inline">{t('canvas.exportPng')}</span>
-          <span className="sm:hidden">PNG</span>
-        </button>
+        {/* Export Buttons */}
+        <div className="flex items-center gap-1.5 ml-auto flex-shrink-0">
+          <button
+            onClick={handleExportImage}
+            className="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-2 sm:px-2.5 py-1 rounded-lg transition flex-shrink-0 whitespace-nowrap shadow"
+            title={t('canvas.exportPng')}
+          >
+            <Download className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="hidden sm:inline">{t('canvas.exportPng')}</span>
+            <span className="sm:hidden">PNG</span>
+          </button>
+
+          {onExportData && (
+            <button
+              onClick={handleExportData}
+              className="flex items-center gap-1 bg-sky-600 hover:bg-sky-500 text-white font-medium px-2 sm:px-2.5 py-1 rounded-lg transition flex-shrink-0 whitespace-nowrap shadow"
+              title={isThai ? 'ส่งออกรายงานเป็นรูปภาพ PNG (ภาพ + ข้อมูลวิเคราะห์)' : 'Export Full Report Image (PNG)'}
+            >
+              <FileDown className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>Export Report PNG</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Layers Floating Menu Overlay */}
@@ -1283,6 +1388,17 @@ export const FittingCanvas: React.FC<FittingCanvasProps> = ({
             <span>{t('canvas.layers')}</span>
             <button onClick={() => setShowLayerMenu(false)} className="text-slate-400 hover:text-white">✕</button>
           </div>
+          <label className="flex items-center gap-2 p-1.5 hover:bg-slate-800 rounded-lg cursor-pointer text-xs">
+            <input
+              type="checkbox"
+              checked={layers.showHudOverlay}
+              onChange={e => setLayers({ ...layers, showHudOverlay: e.target.checked })}
+              className="rounded accent-emerald-500"
+            />
+            <span className="whitespace-nowrap font-semibold text-sky-300">
+              {isThai ? 'การ์ด HUD บนภาพ' : 'HUD Gauge Overlay'}
+            </span>
+          </label>
           <label className="flex items-center gap-2 p-1.5 hover:bg-slate-800 rounded-lg cursor-pointer text-xs">
             <input
               type="checkbox"

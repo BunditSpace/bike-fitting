@@ -48,6 +48,9 @@ export const VideoFittingModal: React.FC<VideoFittingModalProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [videoSrc, setVideoSrc] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadFileInfo, setUploadFileInfo] = useState<{ name: string; sizeMb: string } | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -281,17 +284,30 @@ export const VideoFittingModal: React.FC<VideoFittingModalProps> = ({
     }
   }, [recordedFrames]);
 
-  // Handle Video file upload
+  // Handle Video file upload with progress tracking
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
+      if (videoSrc && videoSrc.startsWith('blob:')) {
+        URL.revokeObjectURL(videoSrc);
+      }
+
+      setUploadError(null);
+      setUploadFileInfo({
+        name: file.name,
+        sizeMb: (file.size / (1024 * 1024)).toFixed(1)
+      });
+      setUploadProgress(15);
+      setIsPlaying(false);
+      setRecordedFrames([]);
+
       const url = URL.createObjectURL(file);
       setVideoSrc(url);
-      setRecordedFrames([]);
       if (videoRef.current) {
         videoRef.current.src = url;
         videoRef.current.load();
       }
+      e.target.value = '';
     }
   };
 
@@ -470,10 +486,36 @@ export const VideoFittingModal: React.FC<VideoFittingModalProps> = ({
                 src={videoSrc}
                 playsInline
                 loop
+                onLoadStart={() => {
+                  setUploadProgress(prev => (prev !== null ? Math.max(prev, 25) : null));
+                }}
+                onProgress={() => {
+                  const v = videoRef.current;
+                  if (!v || uploadProgress === null) return;
+                  if (v.buffered.length > 0 && v.duration > 0) {
+                    const bufferedPct = Math.round((v.buffered.end(0) / v.duration) * 55);
+                    setUploadProgress(Math.min(80, Math.max(30, 25 + bufferedPct)));
+                  } else {
+                    setUploadProgress(prev => (prev !== null ? Math.min(75, prev + 10) : null));
+                  }
+                }}
                 onLoadedMetadata={() => {
                   if (videoRef.current) {
                     setDuration(videoRef.current.duration);
                   }
+                  setUploadProgress(prev => (prev !== null ? Math.max(prev, 85) : null));
+                }}
+                onCanPlay={() => {
+                  if (uploadProgress !== null) {
+                    setUploadProgress(100);
+                    setTimeout(() => {
+                      setUploadProgress(null);
+                    }, 300);
+                  }
+                }}
+                onError={() => {
+                  setUploadProgress(null);
+                  setUploadError(isThai ? 'ไม่สามารถโหลดไฟล์วิดีโอนี้ได้' : 'Failed to load video file');
                 }}
                 className="hidden"
               />
@@ -481,6 +523,41 @@ export const VideoFittingModal: React.FC<VideoFittingModalProps> = ({
                 ref={canvasRef}
                 className="max-w-full max-h-[50vh] object-contain rounded-xl"
               />
+              {uploadProgress !== null && (
+                <div className="absolute inset-0 z-20 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-6">
+                  <div className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-3">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-slate-200 truncate">
+                        {uploadFileInfo?.name || (isThai ? 'กำลังโหลดวิดีโอ...' : 'Loading video...')}
+                      </span>
+                      <span className="font-mono font-bold text-emerald-400 shrink-0">
+                        {uploadProgress}%
+                      </span>
+                    </div>
+                    <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700/60">
+                      <div
+                        className="h-full bg-gradient-to-r from-emerald-500 to-sky-400 rounded-full transition-all duration-300"
+                        style={{ width: `${uploadProgress}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-400">
+                      <span>
+                        {uploadProgress < 80
+                          ? (isThai ? 'กำลังอ่านไฟล์วิดีโอ...' : 'Reading video file...')
+                          : (isThai ? 'กำลังเตรียมเฟรมแรก...' : 'Preparing first frame...')}
+                      </span>
+                      {uploadFileInfo && (
+                        <span className="font-mono">{uploadFileInfo.sizeMb} MB</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+              {uploadError && (
+                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 px-4 py-2 bg-red-500/20 border border-red-500/40 text-red-300 rounded-xl text-xs">
+                  {uploadError}
+                </div>
+              )}
             </>
           ) : (
             <div className="text-center p-8 space-y-3">
