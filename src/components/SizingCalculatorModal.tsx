@@ -14,10 +14,19 @@ export const SizingCalculatorModal: React.FC<SizingCalculatorModalProps> = ({
   const { t, i18n } = useTranslation();
   const isThai = i18n.language.startsWith('th');
 
-  const [inseamCm, setInseamCm] = useState<number>(78);
-  const [riderHeightCm, setRiderHeightCm] = useState<number>(172);
+  const [inseamInput, setInseamInput] = useState<string>('78');
+  const [heightInput, setHeightInput] = useState<string>('172');
 
   if (!isOpen) return null;
+
+  const clampValue = (raw: string, min: number, max: number, fallback: number): number => {
+    const n = Number(raw);
+    if (raw.trim() === '' || !Number.isFinite(n)) return fallback;
+    return Math.max(min, Math.min(max, n));
+  };
+
+  const inseamCm = clampValue(inseamInput, 50, 110, 78);
+  const riderHeightCm = clampValue(heightInput, 130, 220, 172);
 
   // Greg LeMond Formula: Saddle Height = Inseam * 0.883 (from BB to saddle top)
   const lemondHeightMm = Math.round(inseamCm * 10 * 0.883);
@@ -74,8 +83,13 @@ export const SizingCalculatorModal: React.FC<SizingCalculatorModalProps> = ({
               <div className="flex items-center gap-2">
                 <input
                   type="number"
-                  value={inseamCm}
-                  onChange={e => setInseamCm(Math.max(50, Math.min(110, Number(e.target.value))))}
+                  inputMode="decimal"
+                  min={50}
+                  max={110}
+                  step="0.5"
+                  value={inseamInput}
+                  onChange={e => setInseamInput(e.target.value)}
+                  onBlur={() => setInseamInput(String(clampValue(inseamInput, 50, 110, 78)))}
                   className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-lg text-white font-mono font-bold focus:outline-none focus:border-emerald-500"
                 />
                 <span className="text-xs font-mono text-slate-400">cm</span>
@@ -93,8 +107,13 @@ export const SizingCalculatorModal: React.FC<SizingCalculatorModalProps> = ({
               <div className="flex items-center gap-2">
                 <input
                   type="number"
-                  value={riderHeightCm}
-                  onChange={e => setRiderHeightCm(Math.max(130, Math.min(220, Number(e.target.value))))}
+                  inputMode="decimal"
+                  min={130}
+                  max={220}
+                  step="1"
+                  value={heightInput}
+                  onChange={e => setHeightInput(e.target.value)}
+                  onBlur={() => setHeightInput(String(clampValue(heightInput, 130, 220, 172)))}
                   className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-lg text-white font-mono font-bold focus:outline-none focus:border-emerald-500"
                 />
                 <span className="text-xs font-mono text-slate-400">cm</span>
