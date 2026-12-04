@@ -755,8 +755,8 @@ export const FittingCanvas: React.FC<FittingCanvasProps> = ({
       ctx.fillStyle = isActive
         ? 'rgba(34, 197, 94, 0.45)'
         : isHovered || isSelected
-        ? 'rgba(255, 255, 255, 0.35)'
-        : 'rgba(0, 0, 0, 0.35)';
+          ? 'rgba(255, 255, 255, 0.35)'
+          : 'rgba(0, 0, 0, 0.35)';
       ctx.fill();
 
       if (isSelected && !isActive) {
@@ -1152,24 +1152,22 @@ export const FittingCanvas: React.FC<FittingCanvasProps> = ({
   return (
     <div className="relative w-full h-full flex flex-col justify-between bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
       {/* Top Floating Responsive Toolbar */}
-      <div className="w-full z-20 flex items-center gap-1 sm:gap-1.5 bg-slate-950/90 backdrop-blur-md px-2.5 sm:px-3 py-2 border-b border-slate-800/80 text-xs overflow-x-auto no-scrollbar whitespace-nowrap select-none">
+      <div className="w-full z-20 flex items-center sm:flex-wrap gap-1 sm:gap-1.5 bg-slate-950/90 backdrop-blur-md px-2.5 sm:px-3 py-2 border-b border-slate-800/80 text-xs overflow-x-auto sm:overflow-visible no-scrollbar whitespace-nowrap select-none">
         {/* Side Indicator / Switch */}
         <div className="flex items-center gap-1 border-r border-slate-700/80 pr-1.5 sm:pr-2 flex-shrink-0">
           <span className="text-slate-400 hidden md:inline text-[11px]">{t('canvas.side')}</span>
           <button
             onClick={() => onSideChange('left')}
-            className={`px-2 py-0.5 rounded-md font-medium transition text-xs whitespace-nowrap flex-shrink-0 ${
-              side === 'left' ? 'bg-sky-600 text-white shadow' : 'text-slate-300 hover:text-white'
-            }`}
+            className={`px-2 py-0.5 rounded-md font-medium transition text-xs whitespace-nowrap flex-shrink-0 ${side === 'left' ? 'bg-sky-600 text-white shadow' : 'text-slate-300 hover:text-white'
+              }`}
             title={t('canvas.left')}
           >
             <span className="hidden sm:inline">ด้าน</span>ซ้าย
           </button>
           <button
             onClick={() => onSideChange('right')}
-            className={`px-2 py-0.5 rounded-md font-medium transition text-xs whitespace-nowrap flex-shrink-0 ${
-              side === 'right' ? 'bg-sky-600 text-white shadow' : 'text-slate-300 hover:text-white'
-            }`}
+            className={`px-2 py-0.5 rounded-md font-medium transition text-xs whitespace-nowrap flex-shrink-0 ${side === 'right' ? 'bg-sky-600 text-white shadow' : 'text-slate-300 hover:text-white'
+              }`}
             title={t('canvas.right')}
           >
             <span className="hidden sm:inline">ด้าน</span>ขวา
@@ -1179,11 +1177,10 @@ export const FittingCanvas: React.FC<FittingCanvasProps> = ({
         {/* Target Guideline Quick Toggle Button */}
         <button
           onClick={() => setLayers(prev => ({ ...prev, showTargetGuide: !prev.showTargetGuide }))}
-          className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-xs font-semibold transition border flex-shrink-0 whitespace-nowrap ${
-            layers.showTargetGuide
+          className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-xs font-semibold transition border flex-shrink-0 whitespace-nowrap ${layers.showTargetGuide
               ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm'
               : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
-          }`}
+            }`}
           title={t('canvas.layerTargetGuide')}
         >
           <Compass className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
@@ -1193,11 +1190,10 @@ export const FittingCanvas: React.FC<FittingCanvasProps> = ({
         {/* Lock View Toggle Button (Anchor Image Steady) */}
         <button
           onClick={() => setIsLocked(!isLocked)}
-          className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-xs font-semibold transition border flex-shrink-0 whitespace-nowrap ${
-            isLocked
+          className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-xs font-semibold transition border flex-shrink-0 whitespace-nowrap ${isLocked
               ? 'bg-sky-500/20 text-sky-300 border-sky-500/40 shadow-sm'
               : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-          }`}
+            }`}
           title={isLocked ? t('canvas.unlockView') : t('canvas.lockView')}
         >
           {isLocked ? (
@@ -1244,11 +1240,10 @@ export const FittingCanvas: React.FC<FittingCanvasProps> = ({
         {/* Ruler Calibration Button */}
         <button
           onClick={onOpenCalibrationModal}
-          className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-xs font-medium transition border flex-shrink-0 whitespace-nowrap ${
-            scale.isCalibrated
+          className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-xs font-medium transition border flex-shrink-0 whitespace-nowrap ${scale.isCalibrated
               ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm'
               : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-          }`}
+            }`}
           title="Calibrate Scale (mm/cm)"
         >
           <Ruler className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
@@ -1400,11 +1395,10 @@ export const FittingCanvas: React.FC<FittingCanvasProps> = ({
               <button
                 key={j.key}
                 onClick={() => setSelectedJoint(j.key)}
-                className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition flex items-center gap-1 flex-shrink-0 whitespace-nowrap border ${
-                  isSel
+                className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition flex items-center gap-1 flex-shrink-0 whitespace-nowrap border ${isSel
                     ? 'bg-slate-800 text-white border-emerald-500/60 shadow-sm'
                     : 'bg-slate-900/70 text-slate-400 border-slate-800 hover:text-slate-200'
-                }`}
+                  }`}
               >
                 <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: j.color }} />
                 <span>{isThai ? j.shortTh : j.shortEn}</span>
